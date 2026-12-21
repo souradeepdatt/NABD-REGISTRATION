@@ -44,132 +44,289 @@
 .mine .t{flex:1;min-width:220px}.mine .t b{display:block}.mine .t span{font-size:.78rem;color:var(--text-2)}
 .relay{font-size:.78rem;color:var(--text-2);display:inline-flex;align-items:center;gap:6px}
 .relay i{width:8px;height:8px;border-radius:50%;background:#9ca3af;display:block}.relay.on i{background:#16a34a}
+.fl{display:flex;flex-direction:column;gap:5px;font-size:.78rem;font-weight:700;color:var(--text-2);margin-bottom:12px}
+.fl input{font:inherit;font-size:1.05rem;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-weight:400;letter-spacing:.04em}
+.otpnote{background:#ecfdf5;border:1px dashed #16a34a;color:#065f46;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:.9rem}
+:root[data-theme="dark"] .otpnote{background:#052e1a;color:#a7f3d0}
+.otpnote b{font-size:1.25rem;letter-spacing:.2em}
+.prof{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.prof .av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--saffron),#fb923c);color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.3rem}
+.prof .t{flex:1;min-width:240px}.prof .t b{font-size:1.08rem}.prof .t span{display:block;font-size:.82rem;color:var(--text-2);margin-top:3px}
+.paybg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;z-index:50;padding:16px}
+.paybg[hidden]{display:none}
+.paycard{width:min(440px,100%)}
+.payamt{font-size:2rem;font-weight:800;margin:4px 0 2px}
+.methods{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.methods button{flex:1;min-width:90px;padding:10px;border-radius:10px;border:2px solid var(--card-line);background:var(--surface-2);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.methods button.on{border-color:var(--saffron);background:rgba(249,115,22,.1)}
+.spin{width:38px;height:38px;border:4px solid var(--grid);border-top-color:var(--saffron);border-radius:50%;animation:sp 0.8s linear infinite;margin:18px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.who{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;font-weight:700}
 </style>
 </head>
 <body>
-<div class="demo-strip">🧪 DEMO PAGE for the dashboard prototype — NOT the official NIELIT portal (that is <a href="https://nielitahmedabad.in" target="_blank" rel="noopener">nielitahmedabad.in</a>). Please use made-up details only.</div>
+<div class="demo-strip">🧪 DEMO PAGE for the dashboard prototype — NOT the official NIELIT portal (that is <a href="https://nielitahmedabad.in" target="_blank" rel="noopener">nielitahmedabad.in</a>). Made-up details only · payments are simulated.</div>
 <header class="topbar">
   <div class="brand" style="align-items:flex-start">
-    <div class="bt"><span class="flag"><i></i><i></i><i></i></span><span><span class="o">STUDENT</span> <span class="n">REGISTRATION</span> <span class="g">· DEMO</span></span></div>
-    <div class="hi">Try the student side: register or apply here and watch the dashboard update live</div>
+    <div class="bt"><span class="flag"><i></i><i></i><i></i></span><span><span class="o">STUDENT</span> <span class="n">PORTAL</span> <span class="g">· DEMO</span></span></div>
+    <div class="hi">Log in once with your mobile · choose a course · pay the fee · watch the dashboard update live</div>
   </div>
   <div class="tools">
     <span class="relay" id="relayState"><i></i><span>checking relay…</span></span>
+    <span class="who" id="who"></span>
     <a class="portal" href="admin.html" title="Faculty / admin: view and download all registrations">🔐 Faculty / Admin</a>
     <a class="presentbtn" id="dashLink" href="#" target="nabd-dashboard" style="text-decoration:none">📊 Open dashboard ↗</a>
   </div>
 </header>
 
 <main class="wrap">
-  <div class="steps"><span class="on" id="s1">1 · Choose a course</span><span id="s2">2 · Your details</span><span id="s3">3 · Submit</span></div>
+  <div class="steps"><span id="s1" class="on">1 · Login</span><span id="s2">2 · Choose a course</span><span id="s3">3 · Pay &amp; apply</span></div>
 
-  <div class="sec" style="margin-top:4px"><span class="chakra">☸</span><span class="badge">🎓 Courses</span><h2>Choose a course</h2><span class="sub">Same 8 courses as nielitahmedabad.in · next open batch shown</span></div><div class="divider"></div>
-  <div class="courses" id="courses"><div class="card"><div class="cb">Loading courses…</div></div></div>
+  <!-- ===== LOGIN ===== -->
+  <section id="loginSec">
+    <div class="sec" style="margin-top:4px"><span class="chakra">☸</span><span class="badge">🔑 Login</span><h2>Student login</h2><span class="sub">New or returning — same steps. Your details are asked only the first time.</span></div><div class="divider"></div>
+    <div class="card" style="max-width:520px"><div class="cb">
+      <div id="lg1">
+        <label class="fl">Mobile number (made-up, 10 digits)<input id="lgMobile" inputmode="numeric" maxlength="10" placeholder="e.g. 9000000001" autocomplete="off"></label>
+        <button class="btn primary big" id="otpBtn" type="button">📲 Send OTP</button>
+      </div>
+      <div id="lg2" hidden>
+        <div class="otpnote" id="otpNote"></div>
+        <label class="fl">Enter the 4-digit OTP<input id="lgOtp" inputmode="numeric" maxlength="4" autocomplete="one-time-code"></label>
+        <div class="actions" style="margin-top:0"><button class="btn primary big" id="verifyBtn" type="button">✅ Verify &amp; login</button><button class="btn" id="backBtn" type="button">Change number</button></div>
+      </div>
+      <p class="hint" id="lgMsg" style="margin-bottom:0"></p>
+    </div></div>
+  </section>
 
-  <div class="sec"><span class="chakra">☸</span><span class="badge">📝 Details</span><h2>Candidate details</h2><span class="sub"><button class="btn" id="randomBtn" type="button">🎲 Fill random demo details</button></span></div><div class="divider"></div>
-  <form class="card" id="form" autocomplete="off"><div class="cb">
-    <div class="formgrid">
-      <label>Full name (made-up)<input id="name" required maxlength="60" placeholder="e.g. Demo Student"></label>
-      <label>Mobile (made-up)<input id="mobile" inputmode="numeric" maxlength="10" placeholder="10 digits, e.g. 9000000001"></label>
-      <label>Email (made-up)<input id="email" type="email" maxlength="80" placeholder="e.g. student@example.com"></label>
-      <label>Gender<select id="gender"><option>Male</option><option>Female</option><option>Transgender</option></select></label>
-      <label>Age<input id="age" type="number" min="15" max="60" value="21" required></label>
-      <label>Category<select id="category"><option>GEN</option><option>OBC</option><option>SC</option><option>ST</option><option>EWS</option></select></label>
-      <label>Person with disability (PwD)<select id="pwd"><option>No</option><option>Yes</option></select></label>
-      <label>Highest qualification<select id="qual"><option>10th</option><option selected>12th</option><option>Diploma</option><option>Graduate</option><option>Post Graduate</option></select></label>
-      <label>District / State<select id="district"></select></label>
-      <label>Area<select id="area"><option>Urban</option><option>Rural</option></select></label>
-      <label>Selected course<input id="courseShow" readonly placeholder="Choose a course above"></label>
-    </div>
-    <div class="feebox" id="feebox"></div>
-    <div class="actions">
-      <button class="btn primary big" type="submit" id="applyBtn">📨 Submit application</button>
-      <button class="btn big" type="button" id="regBtn">💾 Only register (apply later)</button>
-      <span class="hint" id="formMsg" style="font-size:.85rem;color:var(--text-2)"></span>
-    </div>
-  </div></form>
+  <!-- ===== PROFILE (first time / edit) ===== -->
+  <section id="profileSec" hidden>
+    <div class="sec"><span class="chakra">☸</span><span class="badge">📝 Profile</span><h2 id="profTitle">Your details — one time only</h2><span class="sub"><button class="btn" id="randomBtn" type="button">🎲 Fill random demo details</button></span></div><div class="divider"></div>
+    <form class="card" id="form" autocomplete="off"><div class="cb">
+      <div class="formgrid">
+        <label>Full name (made-up)<input id="name" required maxlength="60" placeholder="e.g. Demo Student"></label>
+        <label>Mobile (login ID)<input id="mobile" readonly></label>
+        <label>Email (made-up)<input id="email" type="email" maxlength="80" placeholder="e.g. student@example.com"></label>
+        <label>Gender<select id="gender"><option>Male</option><option>Female</option><option>Transgender</option></select></label>
+        <label>Age<input id="age" type="number" min="15" max="60" value="21" required></label>
+        <label>Category<select id="category"><option>GEN</option><option>OBC</option><option>SC</option><option>ST</option><option>EWS</option></select></label>
+        <label>Person with disability (PwD)<select id="pwd"><option>No</option><option>Yes</option></select></label>
+        <label>Highest qualification<select id="qual"><option>10th</option><option selected>12th</option><option>Diploma</option><option>Graduate</option><option>Post Graduate</option></select></label>
+        <label>District / State<select id="district"></select></label>
+        <label>Area<select id="area"><option>Urban</option><option>Rural</option></select></label>
+      </div>
+      <div class="actions"><button class="btn primary big" type="submit">💾 Save my details</button><button class="btn" type="button" id="cancelEdit" hidden>Cancel</button></div>
+    </div></form>
+  </section>
 
-  <div class="result" id="result"><div class="card ok"><span class="ic">✅</span><div id="resultText"></div></div></div>
+  <!-- ===== LOGGED IN ===== -->
+  <section id="appSec" hidden>
+    <div class="card"><div class="cb prof" id="profBox"></div></div>
 
-  <div class="sec"><span class="chakra">☸</span><span class="badge">🗂 Mine</span><h2>My demo applications</h2><span class="sub">Move an application along to show status changes on the dashboard</span></div><div class="divider"></div>
-  <div class="card"><ul class="mine" id="mine"></ul></div>
+    <div class="sec"><span class="chakra">☸</span><span class="badge">🎓 Courses</span><h2>Choose a course</h2><span class="sub">Same 8 courses as nielitahmedabad.in · next open batch shown</span></div><div class="divider"></div>
+    <div class="courses" id="courses"></div>
+    <div class="card" style="margin-top:16px"><div class="cb">
+      <div class="feebox" id="feebox" style="margin-top:0"></div>
+      <div class="actions" id="payActions"></div>
+      <span class="hint" id="formMsg"></span>
+    </div></div>
+
+    <div class="result" id="result"><div class="card ok"><span class="ic" id="resultIc">✅</span><div id="resultText"></div></div></div>
+
+    <div class="sec"><span class="chakra">☸</span><span class="badge">🗂 Mine</span><h2>My applications</h2><span class="sub">Pay a pending fee, or move an application along to show status changes on the dashboard</span></div><div class="divider"></div>
+    <div class="card"><ul class="mine" id="mine"></ul></div>
+  </section>
 </main>
+
+<!-- ===== SIMULATED PAYMENT ===== -->
+<div class="paybg" id="pay" hidden role="dialog" aria-modal="true" aria-label="Demo payment"><div class="card paycard"><div class="cb" id="payBody"></div></div></div>
 
 <div class="toast" id="toast"></div>
 <script src="assets/demo-link.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const nf=n=>Math.round(n).toLocaleString('en-IN');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const nice=s=>{ const [y,m,d]=s.split('-').map(Number); return `${d} ${MON[m-1]} ${y}`; };
 const STAGE={Registered:['📝','#f47230','Registered'],Pending:['⏳','#257de0','Application pending'],Admitted:['✅','#c98a00','Seat confirmed'],Dropped:['⚠️','#e24d8b','Withdrawn']};
-let COURSES=[],BATCHES=[],sel=null;
-function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
+const SESSION='nabd-student', PKEY=m=>'nabd-prof-'+m;
+let COURSES=[],BATCHES=[],sel=null,ME=null,MINE={},OTP=null;
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2800); }
 const bust=u=>u+'?t='+Date.now();
+const step=n=>[1,2,3].forEach(i=>$('s'+i).classList.toggle('on',i===n));
+const show=id=>['loginSec','profileSec','appSec'].forEach(x=>$(x).hidden=x!==id);
+
+/* ---------- profiles: saved once, in the shared demo database (+ this browser) ---------- */
+const profUrl=m=>`${demoFb()}/${DEMO.topic}/profiles/${m}.json`;
+async function getProfile(m){
+  let p=null; try{ p=JSON.parse(localStorage.getItem(PKEY(m))||'null'); }catch(e){}
+  if(demoFb()){ try{ const r=await fetch(profUrl(m)); if(r.ok){ const j=await r.json(); if(j&&j.mobile) p=j; } }catch(e){} }
+  return p;
+}
+async function saveProfile(p){
+  try{ localStorage.setItem(PKEY(p.mobile),JSON.stringify(p)); }catch(e){}
+  if(!demoFb()) return false;
+  try{ return (await fetch(profUrl(p.mobile),{method:'PUT',body:JSON.stringify(p)})).ok; }catch(e){ return false; }
+}
 
 async function init(){
   try{
-    // Prefer the dashboard site's live course/batch list (so both sites agree); fall back to the local copy.
-    const get=async f=>{ try{ const r=await fetch(bust(DEMO.dashboardUrl+'data/'+f)); if(r.ok) return {j:await r.json(),src:'dashboard'}; }catch(e){} const r=await fetch(bust('data/'+f)); return {j:await r.json(),src:'local copy'}; };
-    const [c,b]=await Promise.all([get('courses.json'),get('batches.json')]);
-    COURSES=c.j.courses; BATCHES=b.j.batches; console.info('courses/batches from',c.src,'/',b.src);
-  }catch(e){ $('courses').innerHTML=`<div class="card"><div class="cb">⚠️ Couldn't load <code>data/</code>. Open this page from GitHub Pages or a local web server (not by double-clicking).</div></div>`; return; }
+    const get=async f=>{ try{ const r=await fetch(bust(DEMO.dashboardUrl+'data/'+f)); if(r.ok) return await r.json(); }catch(e){} return (await fetch(bust('data/'+f))).json(); };
+    const [c,b]=await Promise.all([get('courses.json'),get('batches.json')]); COURSES=c.courses; BATCHES=b.batches;
+  }catch(e){ $('loginSec').innerHTML=`<div class="card"><div class="cb">⚠️ Couldn't load <code>data/</code>. Open this page from GitHub Pages or a local web server (not by double-clicking).</div></div>`; return; }
   $('dashLink').href=DEMO.dashboardUrl;
   $('district').innerHTML=Object.entries(DEMO_ZONES).map(([z,ds])=>`<optgroup label="${z}">${ds.map(d=>`<option ${d==='Ahmedabad'?'selected':''}>${d}</option>`).join('')}</optgroup>`).join('');
+  relay(await demoCheck());
+  let m=null; try{ m=localStorage.getItem(SESSION); }catch(e){}
+  if(m){ const p=await getProfile(m); if(p){ loggedIn(p); return; } }
+  show('loginSec'); step(1);
+}
+function relay(c){ $('relayState').classList.toggle('on',c.ok); $('relayState').querySelector('span').textContent=c.ok?`Linked to dashboard (${c.mode})`:c.mode==='local'?'Not linked — set firebaseUrl in demo-link.js':`Can't reach ${c.mode}${c.status?' (HTTP '+c.status+')':''} — dashboard will NOT update`; }
+
+/* ---------- login with mobile + OTP (demo: OTP is shown on screen instead of SMS) ---------- */
+$('otpBtn').onclick=()=>{ const m=$('lgMobile').value.replace(/\D/g,'');
+  if(!/^[6-9]\d{9}$/.test(m)){ $('lgMsg').textContent='Enter a 10-digit mobile number starting with 6–9.'; return; }
+  OTP=String(Math.floor(1000+Math.random()*9000)); $('lgMsg').textContent='';
+  $('otpNote').innerHTML=`📩 OTP sent to ${m.slice(0,2)}••••••${m.slice(-2)}<br>Demo OTP: <b>${OTP}</b> <span style="font-size:.78rem">(a real portal sends this by SMS)</span>`;
+  $('lg1').hidden=true; $('lg2').hidden=false; $('lgOtp').value=''; $('lgOtp').focus(); };
+$('lgMobile').onkeydown=e=>{ if(e.key==='Enter') $('otpBtn').click(); };
+$('lgOtp').onkeydown=e=>{ if(e.key==='Enter') $('verifyBtn').click(); };
+$('backBtn').onclick=()=>{ $('lg2').hidden=true; $('lg1').hidden=false; OTP=null; };
+$('verifyBtn').onclick=async()=>{
+  if(!OTP||$('lgOtp').value.trim()!==OTP){ $('lgMsg').textContent='Wrong OTP — check the number shown above.'; return; }
+  const m=$('lgMobile').value.replace(/\D/g,''); OTP=null; $('lgMsg').textContent='Checking your profile…';
+  try{ localStorage.setItem(SESSION,m); }catch(e){}
+  const p=await getProfile(m); $('lgMsg').textContent='';
+  if(p){ toast(`👋 Welcome back, ${p.name}`); loggedIn(p); } else editProfile({mobile:m},true);
+};
+function logout(){ try{ localStorage.removeItem(SESSION); }catch(e){} ME=null; MINE={}; $('who').innerHTML=''; $('lg2').hidden=true; $('lg1').hidden=false; $('lgMobile').value=''; $('result').classList.remove('on'); show('loginSec'); step(1); toast('Logged out'); }
+
+/* ---------- profile form ---------- */
+const FIELDS=['name','mobile','email','gender','age','category','pwd','qual','district','area'];
+function editProfile(p,isNew){
+  FIELDS.forEach(k=>{ if(p[k]!=null) $(k).value=p[k]; }); if(isNew){ ['name','email'].forEach(k=>$(k).value=''); }
+  $('mobile').value=p.mobile; $('profTitle').textContent=isNew?'Your details — one time only':'Edit your details'; $('cancelEdit').hidden=isNew;
+  show('profileSec'); step(1); $('name').focus();
+}
+$('cancelEdit').onclick=()=>loggedIn(ME);
+$('form').onsubmit=async e=>{ e.preventDefault();
+  const p=Object.fromEntries(FIELDS.map(k=>[k,$(k).value.trim()])); if(!p.name){ toast('Enter a (made-up) name'); return; }
+  p.kind='nabd-profile'; p.created=(ME&&ME.created)||new Date().toISOString(); p.updated=new Date().toISOString();
+  const ok=await saveProfile(p); toast(ok?'💾 Details saved — next time just log in':'💾 Saved in this browser only (shared database not reachable)'); loggedIn(p); };
+
+const FN={Male:['Aarav','Harsh','Jay','Meet','Dhruv','Parth','Kunal','Rohan','Yash','Imran'],Female:['Diya','Kavya','Riya','Pooja','Krupa','Nidhi','Heena','Zeel','Priya','Ayesha'],Transgender:['Alex']};
+const LNS=['Patel','Shah','Desai','Mehta','Parmar','Chauhan','Solanki','Vasava','Rathod','Joshi'];
+const any=a=>a[Math.floor(Math.random()*a.length)];
+$('randomBtn').onclick=()=>{ const g=Math.random()<.55?'Male':'Female', fn=any(FN[g]); $('gender').value=g; $('name').value=`${fn} ${any(LNS)} (demo)`;
+  $('email').value=`${fn.toLowerCase()}.${Math.floor(Math.random()*900+100)}@example.com`;
+  $('age').value=18+Math.floor(Math.random()*10); $('category').value=any(['GEN','GEN','OBC','OBC','SC','ST','EWS']); $('qual').value=any(['12th','Diploma','Graduate','Graduate','Post Graduate']);
+  const ds=Object.values(DEMO_ZONES).flat(); $('district').value=Math.random()<.4?'Ahmedabad':any(ds); $('area').value=Math.random()<.5?'Urban':'Rural'; toast('🎲 Random demo details filled'); };
+
+/* ---------- logged-in view ---------- */
+async function loggedIn(p){
+  ME=p; show('appSec'); step(2);
+  $('who').innerHTML=`👤 ${esc(p.name.split(' ')[0])} <button class="tbtn" id="logoutBtn">Logout</button>`; $('logoutBtn').onclick=logout;
+  $('profBox').innerHTML=`<span class="av">${esc(p.name.trim()[0]||'?')}</span><span class="t"><b>${esc(p.name)}</b>
+    <span>📱 ${esc(p.mobile)}${p.email?' · ✉️ '+esc(p.email):''}</span>
+    <span>${esc(p.gender)} · ${esc(p.age)} yrs · ${esc(p.category)}${p.pwd==='Yes'?' · PwD':''} · ${esc(p.qual)} · ${esc(p.district)} (${esc(p.area)})</span></span>
+    <button class="btn" id="editBtn">✏️ Edit details</button>`;
+  $('editBtn').onclick=()=>editProfile(ME,false);
   $('courses').innerHTML=COURSES.map((c,i)=>{ const b=demoNextBatch(BATCHES,c);
     return `<div class="cc" data-i="${i}" tabindex="0" role="button" aria-label="Choose ${c.name}"><span class="chk">✓</span><span class="k">${c.code} · ${c.cat}</span><b>${c.name}</b>
       <span class="m">🗓 Batch ${b?b.label.split(' · ')[1]:'—'} · starts ${b?nice(b.start):'—'}<br>⏱ ${c.hours} h · ${c.mode}${b?` · apply by ${nice(b.applyBy)}`:''}</span>
       <span class="f">₹${nf(c.fee)}${c.freeSCST?' <span class="m">· free for SC/ST</span>':''}</span></div>`; }).join('');
   $('courses').querySelectorAll('.cc').forEach(el=>{ const go=()=>choose(+el.dataset.i); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
-  choose(0); renderMine();
-  // relay status
-  relay(await demoCheck());
+  sel=null; $('feebox').innerHTML='<span>👆 Choose a course to see the fee</span>'; $('payActions').innerHTML='';
+  await loadMine(); renderMine();
 }
-function relay(c){ $('relayState').classList.toggle('on',c.ok); $('relayState').querySelector('span').textContent=c.ok?`Linked to dashboard (${c.mode})`:c.mode==='local'?'Not linked — set firebaseUrl in demo-link.js':`Can't reach ${c.mode}${c.status?' (HTTP '+c.status+')':''} — dashboard will NOT update`; }
-function choose(i){ sel=COURSES[i]; $('courses').querySelectorAll('.cc').forEach(el=>el.classList.toggle('sel',+el.dataset.i===i)); $('courseShow').value=sel.name; $('s1').classList.remove('on'); $('s2').classList.add('on'); fee(); }
-function fee(){ if(!sel) return; const cat=$('category').value, free=sel.freeSCST&&(cat==='SC'||cat==='ST');
-  $('feebox').innerHTML=free?`<span class="amt" style="color:var(--s6)">₹0</span><span>Free for SC/ST candidates — caste certificate to be verified at admission.</span>`
-    :`<span class="amt">₹${nf(sel.fee)}</span><span>Course fee${sel.freeSCST?' (free for SC/ST)':''}.</span><label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="paid"> I have paid the fee (demo — no real payment)</label>`; }
-$('category').onchange=fee;
-
-const FN={Male:['Aarav','Harsh','Jay','Meet','Dhruv','Parth','Kunal','Rohan','Yash','Imran'],Female:['Diya','Kavya','Riya','Pooja','Krupa','Nidhi','Heena','Zeel','Priya','Ayesha'],Transgender:['Alex']};
-const LNS=['Patel','Shah','Desai','Mehta','Parmar','Chauhan','Solanki','Vasava','Rathod','Joshi'];
-const any=a=>a[Math.floor(Math.random()*a.length)];
-$('randomBtn').onclick=()=>{ const g=Math.random()<.55?'Male':'Female'; $('gender').value=g; $('name').value=`${any(FN[g])} ${any(LNS)} (demo)`;
-  $('age').value=18+Math.floor(Math.random()*10); $('category').value=any(['GEN','GEN','OBC','OBC','SC','ST','EWS']); $('qual').value=any(['12th','Diploma','Graduate','Graduate','Post Graduate']);
-  const fn=$('name').value.split(' ')[0].toLowerCase(); $('mobile').value='9'+String(Math.floor(Math.random()*1e9)).padStart(9,'0'); $('email').value=`${fn}.${Math.floor(Math.random()*900+100)}@example.com`;
-  const ds=Object.values(DEMO_ZONES).flat(); $('district').value=Math.random()<.4?'Ahmedabad':any(ds); $('area').value=Math.random()<.5?'Urban':'Rural';
-  choose(Math.floor(Math.random()*COURSES.length)); fee(); toast('🎲 Random demo details filled'); };
-
-function formData(){ return {name:$('name').value.trim(),mobile:$('mobile').value.replace(/\D/g,'').slice(0,10),email:$('email').value.trim(),gender:$('gender').value,age:$('age').value,category:$('category').value,pwd:$('pwd').value,qual:$('qual').value,district:$('district').value,area:$('area').value,paid:!!($('paid')&&$('paid').checked)}; }
-async function send(status){
-  if(!sel){ toast('Choose a course first'); return; }
-  const f=formData(); if(!f.name){ $('name').focus(); toast('Enter a (made-up) name'); return; }
-  const b=demoNextBatch(BATCHES,sel); if(!b){ toast('No batch open for this course'); return; }
-  const row=demoBuildRow(f,sel,b,status); const contact={name:f.name,mobile:f.mobile||'—',email:f.email||'',form:f};
-  $('applyBtn').disabled=$('regBtn').disabled=true; $('formMsg').textContent='Sending…';
-  const {relayed,error}=await demoPublish(row,contact);
-  $('applyBtn').disabled=$('regBtn').disabled=false; $('formMsg').textContent='';
-  $('s2').classList.remove('on'); $('s3').classList.add('on');
-  $('resultText').innerHTML=`<b style="font-size:1.1rem">${status==='Pending'?'Application submitted':'Registration saved'} · ${row.id}</b><br>${sel.name} · batch ${b.label} · status <b>${STAGE[status][2]}</b><br>
-    <span class="hint">${relayed?'Sent to the dashboard ✔':'⚠️ Not delivered to the dashboard: '+error.replace(/</g,'&lt;')} · <a href="${DEMO.dashboardUrl}" target="nabd-dashboard">open dashboard ↗</a></span>`;
-  $('result').classList.add('on'); renderMine(); toast(relayed?`${STAGE[status][0]} Sent to dashboard · ${row.id}`:`⚠️ Saved here, but not delivered to the dashboard`);
+const isFree=c=>c.freeSCST&&(ME.category==='SC'||ME.category==='ST');
+const activeFor=c=>Object.values(MINE).find(x=>x.row.courseId===c.id&&x.row.status!=='Dropped');
+function choose(i){ sel=COURSES[i]; $('courses').querySelectorAll('.cc').forEach(el=>el.classList.toggle('sel',+el.dataset.i===i)); step(3);
+  const b=demoNextBatch(BATCHES,sel), dup=activeFor(sel);
+  $('feebox').innerHTML=isFree(sel)?`<span class="amt" style="color:var(--s6)">₹0</span><span><b>${esc(sel.name)}</b> · batch ${b?b.label:'—'}<br>Free for SC/ST candidates — caste certificate is verified at admission.</span>`
+    :`<span class="amt">₹${nf(sel.fee)}</span><span><b>${esc(sel.name)}</b> · batch ${b?b.label:'—'}<br>Course fee${sel.freeSCST?' (free for SC/ST)':''} · simulated payment, no real money</span>`;
+  $('payActions').innerHTML=dup?`<span class="hint">You already have an application for this course (${dup.row.id} · ${STAGE[dup.row.status][2]}). See <b>My applications</b> below.</span>`
+    :isFree(sel)?`<button class="btn primary big" id="applyFree">📨 Apply (no fee)</button>`
+    :`<button class="btn primary big" id="applyPay">💳 Pay ₹${nf(sel.fee)} &amp; apply</button><button class="btn big" id="applyLater">Apply now, pay later</button>`;
+  if($('applyFree')) $('applyFree').onclick=()=>apply('free');
+  if($('applyPay')) $('applyPay').onclick=()=>apply('pay');
+  if($('applyLater')) $('applyLater').onclick=()=>apply('later');
 }
-$('form').onsubmit=e=>{ e.preventDefault(); send('Pending'); };
-$('regBtn').onclick=()=>send('Registered');
 
-function mineAll(){ try{ return Object.values(JSON.parse(localStorage.getItem(DEMO.storeKey)||'{}')).sort((a,b)=>b.row.ts-a.row.ts); }catch(e){ return []; } }
+/* ---------- simulated payment gateway ---------- */
+function payDemo(amount,label){
+  return new Promise(resolve=>{
+    let method='UPI';
+    const close=v=>{ $('pay').hidden=true; document.removeEventListener('keydown',onKey); resolve(v); };
+    const onKey=e=>{ if(e.key==='Escape') close(null); }; document.addEventListener('keydown',onKey);
+    const draw=()=>{ $('payBody').innerHTML=`<div class="hint" style="margin:0;font-weight:700;letter-spacing:.06em">🧪 DEMO PAYMENT · NO REAL MONEY</div>
+      <div class="payamt">₹${nf(amount)}</div><div class="hint" style="margin:0">${esc(label)}<br>Paying as ${esc(ME.name)} · ${esc(ME.mobile)}</div>
+      <div class="methods">${['UPI','Card','Net banking'].map(m=>`<button type="button" data-m="${m}" class="${m===method?'on':''}">${m}</button>`).join('')}</div>
+      <p class="hint" style="margin-top:0">Nothing is entered or charged — a real portal would hand over to the payment gateway here.</p>
+      <div class="actions"><button class="btn primary big" id="payNow">Pay ₹${nf(amount)}</button><button class="btn" id="payCancel">Cancel</button></div>`;
+      $('payBody').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ method=b.dataset.m; draw(); });
+      $('payCancel').onclick=()=>close(null);
+      $('payNow').onclick=()=>{ $('payBody').innerHTML=`<div style="text-align:center"><div class="spin"></div><b>Processing ${method} payment…</b></div>`;
+        setTimeout(()=>{ const txn='TXN'+Date.now().toString(36).toUpperCase();
+          $('payBody').innerHTML=`<div style="text-align:center"><div style="font-size:44px">✅</div><div class="payamt" style="font-size:1.4rem">Payment successful</div><p class="hint">₹${nf(amount)} via ${method}<br>Reference <b>${txn}</b></p><button class="btn primary big" id="payDone">Continue</button></div>`;
+          $('payDone').onclick=()=>close({txn,method}); $('payDone').focus(); },1300); };
+      $('payNow').focus(); };
+    draw(); $('pay').hidden=false;
+  });
+}
+
+/* ---------- applying ---------- */
+async function apply(mode){
+  if(!sel) return toast('Choose a course first');
+  if(activeFor(sel)) return toast('You already applied for this course');
+  const c=sel, b=demoNextBatch(BATCHES,c); if(!b) return toast('No batch open for this course');
+  let paid=null;
+  if(mode==='pay'){ paid=await payDemo(c.fee,`${c.name} · batch ${b.label}`); if(!paid) return toast('Payment cancelled — nothing submitted'); }
+  const row=demoBuildRow(Object.assign({},ME,{paid:!!paid}),c,b,'Pending');
+  if(paid){ row.txn=paid.txn; row.payMethod=paid.method; row.paidOn=row.updated; }
+  await publish(row,`${mode==='pay'?'Fee paid & application submitted':'Application submitted'} · ${row.id}`,
+    `${esc(c.name)} · batch ${esc(b.label)} · status <b>Application pending</b>${paid?` · paid ₹${nf(c.fee)} (ref ${paid.txn})`:mode==='later'?` · <b>fee ₹${nf(c.fee)} due</b> — pay from My applications`:' · no fee (SC/ST)'}`);
+  choose(COURSES.indexOf(c));
+}
+async function publish(row,title,detail){
+  const contact={name:ME.name,mobile:ME.mobile,email:ME.email||'',form:ME};
+  $('formMsg').textContent='Sending…';
+  const {relayed,error}=await demoPublish(row,contact); $('formMsg').textContent='';
+  MINE[row.id]={row,contact};
+  if(title){ $('resultText').innerHTML=`<b style="font-size:1.1rem">${title}</b><br>${detail}<br><span class="hint">${relayed?'Sent to the dashboard ✔':'⚠️ Not delivered to the dashboard: '+esc(error)} · <a href="${DEMO.dashboardUrl}" target="nabd-dashboard">open dashboard ↗</a></span>`;
+    $('result').classList.add('on'); }
+  renderMine(); toast(relayed?`${STAGE[row.status][0]} ${STAGE[row.status][2]} · sent to dashboard`:'⚠️ Saved here, but not delivered to the dashboard');
+}
+
+/* ---------- my applications (from the shared database, so they follow the student to any device) ---------- */
+async function loadMine(){
+  const out={};
+  try{ Object.values(JSON.parse(localStorage.getItem(DEMO.storeKey)||'{}')).forEach(x=>out[x.row.id]=x); }catch(e){}
+  if(demoFb()){ try{ const j=await (await fetch(bust(`${demoFb()}/${DEMO.topic}.json`))).json()||{};
+    Object.values(j).forEach(m=>{ if(m&&m.kind==='nabd-demo'&&m.row&&(!out[m.row.id]||out[m.row.id].row.ts<m.row.ts)) out[m.row.id]={row:m.row,contact:m.contact}; }); }catch(e){} }
+  MINE={}; Object.values(out).forEach(x=>{ if(x.contact&&x.contact.mobile===ME.mobile) MINE[x.row.id]=x; });
+}
 function renderMine(){
-  const list=mineAll();
+  const list=Object.values(MINE).sort((a,b)=>b.row.ts-a.row.ts);
   $('mine').innerHTML=list.length?list.map(({row})=>{ const s=STAGE[row.status]||['•','#999',row.status];
-    const acts=row.status==='Registered'?[['Pending','📨 Apply now']]:row.status==='Pending'?[['Admitted','✅ Simulate: documents & fee verified → seat confirmed'],['Dropped','Withdraw']]:row.status==='Admitted'?[['Dropped','Withdraw']]:[];
-    return `<li><span class="pill" style="background:${s[1]}">${s[0]} ${s[2]}</span><span class="t"><b>${row.course} · ${row.batch}</b><span>${row.id} · ${row.district} · ${row.category} · ${row.gender} · updated ${new Date(row.ts).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</span></span>
-      ${acts.map(([to,l])=>`<button class="btn" data-id="${row.id}" data-to="${to}">${l}</button>`).join('')}</li>`; }).join('')
-    :'<li><span class="t"><span>Nothing yet — submit an application above.</span></span></li>';
-  $('mine').querySelectorAll('button[data-id]').forEach(btn=>btn.onclick=async()=>{ const it=mineAll().find(x=>x.row.id===btn.dataset.id); if(!it) return;
-    const c=COURSES.find(x=>x.short===it.row.course), b=BATCHES.find(x=>x.label===it.row.batch)||demoNextBatch(BATCHES,c);
-    const f=Object.assign({},it.contact.form||{},{paid:btn.dataset.to==='Admitted'});
-    const row=demoBuildRow(f,c,b,btn.dataset.to,it.row); const res=await demoPublish(row,it.contact); renderMine(); toast(res.relayed?`${STAGE[row.status][0]} ${STAGE[row.status][2]} · sent to dashboard`:`⚠️ Not delivered: ${res.error}`); });
+    const due=row.status==='Pending'&&row.pay==='Payment pending';
+    const acts=[]; if(row.status==='Registered') acts.push(['Pending','📨 Apply now']);
+    if(due) acts.push(['pay',`💳 Pay ₹${nf(row.fee)}`,'primary']);
+    if(row.status==='Pending'&&!due) acts.push(['Admitted','✅ Simulate: staff verified → seat confirmed']);
+    if(row.status==='Pending'||row.status==='Admitted') acts.push(['Dropped','Withdraw']);
+    const fee=row.pay==='Paid'?`💳 Paid ₹${nf(row.feePaid)}${row.txn?' · ref '+row.txn:''}`:row.pay==='Payment pending'?`<strong style="color:#dc3c3d">Fee ₹${nf(row.fee)} due</strong>`:row.pay;
+    return `<li><span class="pill" style="background:${s[1]}">${s[0]} ${s[2]}</span><span class="t"><b>${esc(row.course)} · ${esc(row.batch)}</b><span>${row.id} · ${fee} · updated ${new Date(row.ts).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></span>
+      ${acts.map(([to,l,cls])=>`<button class="btn ${cls||''}" data-id="${row.id}" data-to="${to}">${l}</button>`).join('')}</li>`; }).join('')
+    :'<li><span class="t"><span>No applications yet — choose a course above.</span></span></li>';
+  $('mine').querySelectorAll('button[data-id]').forEach(btn=>btn.onclick=async()=>{ const it=MINE[btn.dataset.id]; if(!it) return;
+    const c=COURSES.find(x=>x.id===it.row.courseId)||COURSES.find(x=>x.short===it.row.course), b=BATCHES.find(x=>x.label===it.row.batch)||demoNextBatch(BATCHES,c);
+    if(btn.dataset.to==='pay'){ const paid=await payDemo(it.row.fee,`${c.name} · batch ${b.label}`); if(!paid) return toast('Payment cancelled');
+      const row=demoBuildRow(Object.assign({},ME,{paid:true}),c,b,'Pending',it.row); row.txn=paid.txn; row.payMethod=paid.method; row.paidOn=row.updated;
+      return publish(row,`Fee paid · ${row.id}`,`${esc(c.name)} · ₹${nf(c.fee)} via ${paid.method} · ref ${paid.txn}`); }
+    if(btn.dataset.to==='Dropped'&&!confirm('Withdraw this application?')) return;
+    const row=demoBuildRow(Object.assign({},ME,{paid:it.row.pay==='Paid'||btn.dataset.to==='Admitted'}),c,b,btn.dataset.to,it.row);
+    publish(row); });
 }
 init();
 </script>

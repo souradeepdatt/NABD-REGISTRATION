@@ -71,7 +71,7 @@ const STATUS_LABEL={Registered:'Registered (not applied)',Pending:'Application p
 const PILL={Registered:'#f47230',Pending:'#257de0',Admitted:'#c98a00',Dropped:'#e24d8b'};
 const COLS=[['id','Application ID'],['name','Name'],['mobile','Mobile'],['email','Email'],['gender','Gender'],['age','Age'],['category','Category'],['pwd','PwD'],['qual','Qualification'],
   ['district','District / State'],['zone','Zone'],['area','Area'],['course','Course'],['courseId','Course ID'],['batch','Batch'],['batchStart','Batch starts'],['mode','Mode'],
-  ['statusLabel','Status'],['fee','Course fee (₹)'],['pay','Fee status'],['pendingAmt','Amount due (₹)'],['regDate','Registered on'],['appliedDate','Applied on'],['updatedAt','Last updated']];
+  ['statusLabel','Status'],['fee','Course fee (₹)'],['pay','Fee status'],['txn','Payment ref'],['payMethod','Paid via'],['paidOn','Paid on'],['pendingAmt','Amount due (₹)'],['regDate','Registered on'],['appliedDate','Applied on'],['updatedAt','Last updated']];
 let ALL={}, NEW=new Set();
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
 const flat=m=>{ const r=m.row,c=m.contact||{}; return Object.assign({},r,{name:c.name||'',mobile:c.mobile&&c.mobile!=='—'?c.mobile:'',email:c.email||'',statusLabel:STATUS_LABEL[r.status]||r.status,updatedAt:new Date(r.ts).toLocaleString('en-IN')}); };
