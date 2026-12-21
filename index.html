@@ -120,9 +120,9 @@ async function init(){
   $('courses').querySelectorAll('.cc').forEach(el=>{ const go=()=>choose(+el.dataset.i); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
   choose(0); renderMine();
   // relay status
-  if(DEMO.relay){ try{ const r=await fetch(`${DEMO.relay}/${DEMO.topic}/json?poll=1&since=1m`); relay(r.ok); }catch(e){ relay(false); } } else relay(false);
+  relay(await demoCheck());
 }
-function relay(ok){ $('relayState').classList.toggle('on',ok); $('relayState').querySelector('span').textContent=ok?'Linked to dashboard (relay OK)':'Relay unreachable — dashboard will NOT update'; }
+function relay(c){ $('relayState').classList.toggle('on',c.ok); $('relayState').querySelector('span').textContent=c.ok?`Linked to dashboard (${c.mode})`:c.mode==='local'?'Not linked — set firebaseUrl in demo-link.js':`Can't reach ${c.mode}${c.status?' (HTTP '+c.status+')':''} — dashboard will NOT update`; }
 function choose(i){ sel=COURSES[i]; $('courses').querySelectorAll('.cc').forEach(el=>el.classList.toggle('sel',+el.dataset.i===i)); $('courseShow').value=sel.name; $('s1').classList.remove('on'); $('s2').classList.add('on'); fee(); }
 function fee(){ if(!sel) return; const cat=$('category').value, free=sel.freeSCST&&(cat==='SC'||cat==='ST');
   $('feebox').innerHTML=free?`<span class="amt" style="color:var(--s6)">₹0</span><span>Free for SC/ST candidates — caste certificate to be verified at admission.</span>`
@@ -144,12 +144,12 @@ async function send(status){
   const b=demoNextBatch(BATCHES,sel); if(!b){ toast('No batch open for this course'); return; }
   const row=demoBuildRow(f,sel,b,status); const contact={name:f.name,mobile:'—',form:f};
   $('applyBtn').disabled=$('regBtn').disabled=true; $('formMsg').textContent='Sending…';
-  const {relayed}=await demoPublish(row,contact);
+  const {relayed,error}=await demoPublish(row,contact);
   $('applyBtn').disabled=$('regBtn').disabled=false; $('formMsg').textContent='';
   $('s2').classList.remove('on'); $('s3').classList.add('on');
   $('resultText').innerHTML=`<b style="font-size:1.1rem">${status==='Pending'?'Application submitted':'Registration saved'} · ${row.id}</b><br>${sel.name} · batch ${b.label} · status <b>${STAGE[status][2]}</b><br>
-    <span class="hint">${relayed?'Sent to the dashboard via the relay':'⚠️ Relay unreachable — the dashboard did not receive this'} · <a href="${DEMO.dashboardUrl}" target="nabd-dashboard">open dashboard ↗</a></span>`;
-  $('result').classList.add('on'); renderMine(); toast(`${STAGE[status][0]} Sent to dashboard · ${row.id}`);
+    <span class="hint">${relayed?'Sent to the dashboard ✔':'⚠️ Not delivered to the dashboard: '+error.replace(/</g,'&lt;')} · <a href="${DEMO.dashboardUrl}" target="nabd-dashboard">open dashboard ↗</a></span>`;
+  $('result').classList.add('on'); renderMine(); toast(relayed?`${STAGE[status][0]} Sent to dashboard · ${row.id}`:`⚠️ Saved here, but not delivered to the dashboard`);
 }
 $('form').onsubmit=e=>{ e.preventDefault(); send('Pending'); };
 $('regBtn').onclick=()=>send('Registered');
@@ -165,7 +165,7 @@ function renderMine(){
   $('mine').querySelectorAll('button[data-id]').forEach(btn=>btn.onclick=async()=>{ const it=mineAll().find(x=>x.row.id===btn.dataset.id); if(!it) return;
     const c=COURSES.find(x=>x.short===it.row.course), b=BATCHES.find(x=>x.label===it.row.batch)||demoNextBatch(BATCHES,c);
     const f=Object.assign({},it.contact.form||{},{paid:btn.dataset.to==='Admitted'});
-    const row=demoBuildRow(f,c,b,btn.dataset.to,it.row); await demoPublish(row,it.contact); renderMine(); toast(`${STAGE[row.status][0]} ${STAGE[row.status][2]} · ${row.id}`); });
+    const row=demoBuildRow(f,c,b,btn.dataset.to,it.row); const res=await demoPublish(row,it.contact); renderMine(); toast(res.relayed?`${STAGE[row.status][0]} ${STAGE[row.status][2]} · sent to dashboard`:`⚠️ Not delivered: ${res.error}`); });
 }
 init();
 </script>
