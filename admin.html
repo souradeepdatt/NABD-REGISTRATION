@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff · Registrations export (demo)</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.demo-strip{background:repeating-linear-gradient(135deg,#fde68a 0 14px,#fcd34d 14px 28px);color:#3b2a00;font-weight:700;text-align:center;padding:9px 16px;font-size:.88rem;border-bottom:2px solid #b45309}
+.wrap{max-width:1400px;margin:0 auto;padding:22px 24px 60px}
+.kp{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}
+@media(max-width:900px){.kp{grid-template-columns:repeat(2,1fr)}}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.bar label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em}
+.bar select,.bar input{font:inherit;font-size:.9rem;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);min-width:170px;text-transform:none;letter-spacing:0;font-weight:400}
+.bar .sp{flex:1}
+.empty{padding:40px;text-align:center;color:var(--text-2)}
+#gate{max-width:420px;margin:60px auto}
+.new td{animation:flashin 2.4s ease}
+@keyframes flashin{0%{background:rgba(22,163,74,.22)}100%{background:transparent}}
+.relay{font-size:.78rem;color:var(--text-2);display:inline-flex;align-items:center;gap:6px}
+.relay i{width:8px;height:8px;border-radius:50%;background:#9ca3af;display:block}.relay.on i{background:#16a34a}
+</style>
+</head>
+<body>
+<div class="demo-strip">🧪 DEMO staff page — lists the made-up registrations from the demo registration site. Not secured: never use it for real student data.</div>
+<header class="topbar">
+  <div class="brand" style="align-items:flex-start">
+    <div class="bt"><span class="flag"><i></i><i></i><i></i></span><span><span class="o">STAFF</span> <span class="n">REGISTRATIONS</span> <span class="g">· EXPORT</span></span></div>
+    <div class="hi">Every application submitted on the registration site · download as Excel or CSV</div>
+  </div>
+  <div class="tools">
+    <span class="relay" id="relayState"><i></i><span>connecting…</span></span>
+    <a class="portal" href="./">← Registration page</a>
+    <span id="who"></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <form class="card" id="gate"><div class="ch"><h3>Staff login</h3></div><div class="cb">
+    <p class="hint" style="margin-top:0">Prototype login: <b>admin</b> / <b>demo123</b>. A real system would check staff accounts on the server.</p>
+    <div class="bar" style="flex-direction:column;align-items:stretch">
+      <label>Username<input id="lu" autocomplete="username"></label>
+      <label>Password<input id="lp" type="password" autocomplete="current-password"></label>
+      <span class="hint" id="lerr" style="color:#dc3c3d"></span>
+      <button class="btn primary">Login</button>
+    </div></div></form>
+
+  <section id="app" style="display:none">
+    <div class="kp" id="kpis"></div>
+    <div class="card"><div class="cb bar">
+      <label>Course<select id="fCourse"><option value="">All courses</option></select></label>
+      <label>Status<select id="fStatus"><option value="">All statuses</option></select></label>
+      <label>Search<input id="fQ" placeholder="Name, ID, district, mobile…"></label>
+      <span class="sp"></span>
+      <button class="btn primary" id="xlsxBtn">⬇ Download Excel (.xlsx)</button>
+      <button class="btn" id="csvBtn">⬇ Download CSV</button>
+    </div></div>
+    <div class="card" style="margin-top:16px"><div class="ch"><h3 id="tTitle">Registrations</h3><span class="hint">Newest first · updates live</span></div>
+      <div class="cb"><div class="tablewrap" style="max-height:65vh"><table id="tbl"><thead></thead><tbody></tbody></table></div></div></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="assets/demo-link.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const nf=n=>Math.round(n).toLocaleString('en-IN');
+const STATUS_LABEL={Registered:'Registered (not applied)',Pending:'Application pending',Admitted:'Seat confirmed',Dropped:'Withdrawn'};
+const PILL={Registered:'#f47230',Pending:'#257de0',Admitted:'#c98a00',Dropped:'#e24d8b'};
+const COLS=[['id','Application ID'],['name','Name'],['mobile','Mobile'],['email','Email'],['gender','Gender'],['age','Age'],['category','Category'],['pwd','PwD'],['qual','Qualification'],
+  ['district','District / State'],['zone','Zone'],['area','Area'],['course','Course'],['courseId','Course ID'],['batch','Batch'],['batchStart','Batch starts'],['mode','Mode'],
+  ['statusLabel','Status'],['fee','Course fee (₹)'],['pay','Fee status'],['pendingAmt','Amount due (₹)'],['regDate','Registered on'],['appliedDate','Applied on'],['updatedAt','Last updated']];
+let ALL={}, NEW=new Set();
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
+const flat=m=>{ const r=m.row,c=m.contact||{}; return Object.assign({},r,{name:c.name||'',mobile:c.mobile&&c.mobile!=='—'?c.mobile:'',email:c.email||'',statusLabel:STATUS_LABEL[r.status]||r.status,updatedAt:new Date(r.ts).toLocaleString('en-IN')}); };
+function rows(){ const c=$('fCourse').value,s=$('fStatus').value,q=$('fQ').value.trim().toLowerCase();
+  return Object.values(ALL).map(flat).filter(r=>(!c||r.course===c)&&(!s||r.status===s)&&(!q||[r.id,r.name,r.district,r.mobile,r.email,r.course].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts); }
+function render(){
+  const all=Object.values(ALL).map(flat), list=rows(), cnt=s=>all.filter(r=>r.status===s).length;
+  $('kpis').innerHTML=[['Total registrations',all.length,'var(--s1)'],['Application pending',cnt('Pending'),'var(--s1)'],['Seat confirmed',cnt('Admitted'),'var(--s4)'],['Registered, not applied',cnt('Registered'),'var(--s2)'],['Withdrawn',cnt('Dropped'),'var(--s5)']]
+    .map(([l,v,c])=>`<div class="stat" style="--c:${c};cursor:default"><div><div class="l">${l}</div><div class="v">${nf(v)}</div></div></div>`).join('');
+  const fill=(id,vals,label)=>{ const el=$(id),cur=el.value; el.innerHTML=`<option value="">${label}</option>`+[...new Set(vals)].sort().map(v=>`<option ${v===cur?'selected':''} value="${v}">${STATUS_LABEL[v]||v}</option>`).join(''); };
+  fill('fCourse',all.map(r=>r.course),'All courses'); fill('fStatus',all.map(r=>r.status),'All statuses');
+  $('tTitle').textContent=`Registrations · ${nf(list.length)}${list.length!==all.length?' of '+nf(all.length):''}`;
+  $('tbl').tHead.innerHTML='<tr>'+COLS.map(([,l])=>`<th>${l}</th>`).join('')+'</tr>';
+  $('tbl').tBodies[0].innerHTML=list.length?list.map(r=>`<tr class="${NEW.has(r.id)?'new':''}">`+COLS.map(([k])=>{ let v=r[k]??''; if(k==='statusLabel') v=`<span class="pill" style="background:${PILL[r.status]||'#888'}">${v}</span>`; else v=String(v).replace(/</g,'&lt;'); return `<td>${v}</td>`; }).join('')+'</tr>').join('')
+    :`<tr><td colspan="${COLS.length}" class="empty">No registrations yet. Submit one on the <a href="./">registration page</a>.</td></tr>`;
+}
+/* ---------- downloads ---------- */
+const stamp=()=>{ const d=new Date(),p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+const table=()=>{ const list=rows(); return {head:COLS.map(c=>c[1]),body:list.map(r=>COLS.map(([k])=>r[k]??''))}; };
+$('csvBtn').onclick=()=>{ const t=table(); if(!t.body.length) return toast('Nothing to download yet');
+  const esc=v=>`"${String(v).replace(/"/g,'""')}"`, csv=[t.head,...t.body].map(r=>r.map(esc).join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})); a.download=`nabd_registrations_${stamp()}.csv`; a.click(); toast(`✅ CSV downloaded · ${t.body.length} rows`); };
+function loadXLSX(){ return window.XLSX?Promise.resolve(window.XLSX):new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload=()=>res(window.XLSX); sc.onerror=()=>rej(new Error('Could not load the Excel library — check the internet connection')); document.head.append(sc); }); }
+$('xlsxBtn').onclick=async()=>{ const t=table(); if(!t.body.length) return toast('Nothing to download yet');
+  try{ toast('⏳ Preparing Excel file…'); const X=await loadXLSX(); const ws=X.utils.aoa_to_sheet([t.head,...t.body]);
+    ws['!cols']=t.head.map((h,i)=>({wch:Math.min(45,Math.max(h.length,...t.body.slice(0,300).map(r=>String(r[i]).length))+2)})); ws['!autofilter']={ref:ws['!ref']};
+    const wb=X.utils.book_new(); X.utils.book_append_sheet(wb,ws,'Registrations'); X.writeFile(wb,`nabd_registrations_${stamp()}.xlsx`); toast(`✅ Excel downloaded · ${t.body.length} rows`); }
+  catch(e){ toast('⚠️ '+e.message); } };
+['fCourse','fStatus'].forEach(id=>$(id).onchange=render); $('fQ').oninput=render;
+
+/* ---------- data: load everything, then keep listening ---------- */
+function start(){
+  $('gate').style.display='none'; $('app').style.display=''; $('who').innerHTML=`<button class="tbtn" id="logout">Logout</button>`;
+  $('logout').onclick=()=>{ try{ sessionStorage.removeItem('nabd_staff'); }catch(e){} location.reload(); };
+  render();
+  if(demoMode()!=='firebase'){ $('relayState').querySelector('span').textContent='Not linked — set firebaseUrl in demo-link.js'; return; }
+  demoSubscribe((m,quiet)=>{ const old=ALL[m.row.id]; if(old&&old.row.ts>=m.row.ts) return; ALL[m.row.id]=m;
+      if(!quiet){ NEW=new Set([m.row.id]); toast(`🆕 ${STATUS_LABEL[m.row.status]||m.row.status} · ${(m.contact||{}).name||m.row.id}`); }
+      clearTimeout(start._t); start._t=setTimeout(render,120); },
+    st=>{ const el=$('relayState'); el.classList.toggle('on',st==='relay'); el.querySelector('span').textContent=st==='relay'?'Live · connected to Firebase':st==='denied'?'Firebase rules block reading':'Reconnecting…'; });
+}
+$('gate').onsubmit=e=>{ e.preventDefault(); if($('lu').value.trim()==='admin'&&$('lp').value==='demo123'){ try{ sessionStorage.setItem('nabd_staff','1'); }catch(err){} $('lp').value=''; start(); } else $('lerr').textContent='Invalid username or password.'; };
+try{ if(sessionStorage.getItem('nabd_staff')) start(); }catch(e){}
+</script>
+</body>
+</html>

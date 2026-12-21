@@ -55,6 +55,7 @@
   </div>
   <div class="tools">
     <span class="relay" id="relayState"><i></i><span>checking relay…</span></span>
+    <a class="portal" href="admin.html" title="Faculty / admin: view and download all registrations">🔐 Faculty / Admin</a>
     <a class="presentbtn" id="dashLink" href="#" target="nabd-dashboard" style="text-decoration:none">📊 Open dashboard ↗</a>
   </div>
 </header>
@@ -69,6 +70,8 @@
   <form class="card" id="form" autocomplete="off"><div class="cb">
     <div class="formgrid">
       <label>Full name (made-up)<input id="name" required maxlength="60" placeholder="e.g. Demo Student"></label>
+      <label>Mobile (made-up)<input id="mobile" inputmode="numeric" maxlength="10" placeholder="10 digits, e.g. 9000000001"></label>
+      <label>Email (made-up)<input id="email" type="email" maxlength="80" placeholder="e.g. student@example.com"></label>
       <label>Gender<select id="gender"><option>Male</option><option>Female</option><option>Transgender</option></select></label>
       <label>Age<input id="age" type="number" min="15" max="60" value="21" required></label>
       <label>Category<select id="category"><option>GEN</option><option>OBC</option><option>SC</option><option>ST</option><option>EWS</option></select></label>
@@ -134,15 +137,16 @@ const LNS=['Patel','Shah','Desai','Mehta','Parmar','Chauhan','Solanki','Vasava',
 const any=a=>a[Math.floor(Math.random()*a.length)];
 $('randomBtn').onclick=()=>{ const g=Math.random()<.55?'Male':'Female'; $('gender').value=g; $('name').value=`${any(FN[g])} ${any(LNS)} (demo)`;
   $('age').value=18+Math.floor(Math.random()*10); $('category').value=any(['GEN','GEN','OBC','OBC','SC','ST','EWS']); $('qual').value=any(['12th','Diploma','Graduate','Graduate','Post Graduate']);
+  const fn=$('name').value.split(' ')[0].toLowerCase(); $('mobile').value='9'+String(Math.floor(Math.random()*1e9)).padStart(9,'0'); $('email').value=`${fn}.${Math.floor(Math.random()*900+100)}@example.com`;
   const ds=Object.values(DEMO_ZONES).flat(); $('district').value=Math.random()<.4?'Ahmedabad':any(ds); $('area').value=Math.random()<.5?'Urban':'Rural';
   choose(Math.floor(Math.random()*COURSES.length)); fee(); toast('🎲 Random demo details filled'); };
 
-function formData(){ return {name:$('name').value.trim(),gender:$('gender').value,age:$('age').value,category:$('category').value,pwd:$('pwd').value,qual:$('qual').value,district:$('district').value,area:$('area').value,paid:!!($('paid')&&$('paid').checked)}; }
+function formData(){ return {name:$('name').value.trim(),mobile:$('mobile').value.replace(/\D/g,'').slice(0,10),email:$('email').value.trim(),gender:$('gender').value,age:$('age').value,category:$('category').value,pwd:$('pwd').value,qual:$('qual').value,district:$('district').value,area:$('area').value,paid:!!($('paid')&&$('paid').checked)}; }
 async function send(status){
   if(!sel){ toast('Choose a course first'); return; }
   const f=formData(); if(!f.name){ $('name').focus(); toast('Enter a (made-up) name'); return; }
   const b=demoNextBatch(BATCHES,sel); if(!b){ toast('No batch open for this course'); return; }
-  const row=demoBuildRow(f,sel,b,status); const contact={name:f.name,mobile:'—',form:f};
+  const row=demoBuildRow(f,sel,b,status); const contact={name:f.name,mobile:f.mobile||'—',email:f.email||'',form:f};
   $('applyBtn').disabled=$('regBtn').disabled=true; $('formMsg').textContent='Sending…';
   const {relayed,error}=await demoPublish(row,contact);
   $('applyBtn').disabled=$('regBtn').disabled=false; $('formMsg').textContent='';
